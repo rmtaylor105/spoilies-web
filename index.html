@@ -248,19 +248,38 @@
       ['movies', 'tv'].forEach(function (j) { document.getElementById('tab-' + j).setAttribute('aria-selected', String(j === k)); });
     });
   });
-  // "See it in action" (FEAT-157): switch to the tapped side, then bring the videos to the middle of the screen.
+  // "See it in action" (FEAT-157): switch to the tapped side, then bring the videos to the middle of the screen (show, shared with FEAT-195's links).
   // The link's own jump is stopped, so no # lands in the address bar (Analytics only ever sees the bare address). Nothing plays.
   var sec = document.querySelector('.demo');
+  function show(k, smooth) {
+    if (seg.dataset.on !== k) document.getElementById('tab-' + k).click();
+    sec.scrollIntoView({ behavior: smooth ? 'smooth' : 'auto', block: 'center' });
+    try { b.focus({ preventScroll: true }); } catch (err) {}
+  }
   document.querySelectorAll('[data-jump]').forEach(function (a) {
     a.addEventListener('click', function (e) {
       e.preventDefault();
-      var k = a.getAttribute('data-jump');
-      if (seg.dataset.on !== k) document.getElementById('tab-' + k).click();
       var still = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
-      sec.scrollIntoView({ behavior: still ? 'auto' : 'smooth', block: 'center' });
-      try { b.focus({ preventScroll: true }); } catch (err) {}
+      show(a.getAttribute('data-jump'), !still);
     });
   });
+  // Links to each video (FEAT-195): spoilies.app/#movies and spoilies.app/#tv open the page with that side on and the videos in view.
+  // The # is taken out of the address bar first, so Analytics (loaded further down) still only sees the bare address.
+  // A jump, as links to part of a page land; nothing plays. Any other # (like #demo-title) is left to the browser.
+  function fromLink() {
+    var k = location.hash.slice(1).toLowerCase();
+    if (k !== 'movies' && k !== 'tv') return false;
+    history.replaceState(null, '', location.pathname + location.search);
+    show(k, false);
+    return true;
+  }
+  if (fromLink()) {
+    // The page's layout can still settle a little after this runs (measured 44 px), so centre once more when it has loaded,
+    // unless the visitor has scrolled since
+    var y = window.scrollY;
+    window.addEventListener('load', function () { if (window.scrollY === y) sec.scrollIntoView({ block: 'center' }); });
+  }
+  window.addEventListener('hashchange', fromLink); // the link opened again while the page is open
 })();
 (function () {
   var KEY = 'spoilies_cookie_choice', ID = 'G-P269C1XQTZ', YEAR = 365 * 24 * 60 * 60 * 1000;
